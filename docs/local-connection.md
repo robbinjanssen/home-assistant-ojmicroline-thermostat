@@ -80,7 +80,7 @@ To go back, choose **Cloud**, remove the DNS record and switch the thermostats o
 This is what the local connection has run on so far; please report what you find, most of all on another model or brand:
 
 - **WG4 series:** tested on four real thermostats of two users. Connecting, the relay, local only, and falling back to local while OJ's cloud was unreachable work. In the first test on one thermostat it confirmed a temperature set from Home Assistant too late, so Home Assistant showed an error. In the second test it confirmed every change within a few seconds. Why the two tests differed is not known yet. On three UWG4 thermostats of the second user the relay worked at once: the app, Home Assistant and the thermostat itself each follow the others.
-- **WD5 series:** tested on OWD5 thermostats of four users, with firmware 1013W213 and 1013W220, with the relay and in local only: connecting, the relay, presets and falling back to local while OJ's cloud was unreachable work. The protocol comes from an ioBroker adapter where it works on an OWD5 thermostat.
+- **WD5 series:** tested on OWD5 thermostats of five users, with firmware 1013W213 and 1013W220, with the relay and in local only: connecting, the relay, presets and falling back to local while OJ's cloud was unreachable work. The protocol comes from an ioBroker adapter where it works on an OWD5 thermostat.
 - **Not tested yet:** Schlüter thermostats in North America, and the other models of both series.
 
 ## Reporting how it goes

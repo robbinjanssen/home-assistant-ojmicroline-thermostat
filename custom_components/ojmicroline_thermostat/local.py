@@ -8,13 +8,13 @@ stored snapshot and profiles, and the repair issues.
 
 from __future__ import annotations
 
-import datetime
 import hashlib
 import ipaddress
 import json
 import logging
 import socket
 import ssl
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -330,15 +330,15 @@ def _create_certificate(certfile: Path, keyfile: Path) -> None:
     """Create a self-signed certificate; the thermostat accepts any."""
     key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, CERTIFICATE_NAME)])
-    now = datetime.datetime.now(datetime.UTC)
+    now = datetime.now(UTC)
     certificate = (
         x509.CertificateBuilder()
         .subject_name(name)
         .issuer_name(name)
         .public_key(key.public_key())
         .serial_number(x509.random_serial_number())
-        .not_valid_before(now - datetime.timedelta(days=1))
-        .not_valid_after(now + datetime.timedelta(days=3650))
+        .not_valid_before(now - timedelta(days=1))
+        .not_valid_after(now + timedelta(days=3650))
         .add_extension(
             x509.SubjectAlternativeName([x509.DNSName(CERTIFICATE_NAME)]),
             critical=False,
@@ -502,7 +502,7 @@ class LocalGateway:
     def _issue_id(self, issue: str) -> str:
         return f"{issue}_{self._entry_id}"
 
-    def usage(self, serial: str) -> dict[datetime.datetime, float]:
+    def usage(self, serial: str) -> dict[datetime, float]:
         """Return what a thermostat used that the cloud does not count.
 
         That is what it used while OJ's gateway did not get its reports: in
@@ -597,7 +597,7 @@ class LocalGateway:
             translation_placeholders={"hostname": self.endpoint.host},
         )
 
-    async def _async_check_connected(self, _now: datetime.datetime) -> None:
+    async def _async_check_connected(self, _now: datetime) -> None:
         """Point at the DNS record if no thermostat has connected yet."""
         self._cancel_check = None
         if self.gateway.connected:

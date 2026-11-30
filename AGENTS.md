@@ -105,7 +105,7 @@ work on a branch.
   - The WG4 gateway ran against four real thermostats of two users: on the
     first one its commands were confirmed too late in one test and in time
     in the next, for a reason that is not known. The WD5 gateway ran
-    against OWD5 thermostats of four testers, with the relay and in local
+    against OWD5 thermostats of five testers, with the relay and in local
     only. Neither is called experimental any more, which was the
     maintainer's choice. `docs/local-connection.md` tells what the local
     connection ran on and what was never tested; keep that list up to date.

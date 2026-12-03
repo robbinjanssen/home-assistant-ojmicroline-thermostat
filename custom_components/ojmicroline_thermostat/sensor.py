@@ -13,6 +13,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import UnitOfEnergy, UnitOfPower, UnitOfTemperature
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from ojmicroline_thermostat import Thermostat
@@ -24,8 +25,8 @@ from ojmicroline_thermostat.const import (
     SENSOR_ROOM_FLOOR,
 )
 
-from .const import MODE_FLOOR, MODE_ROOM, MODE_ROOM_FLOOR
-from .helpers import is_wd5, target_temperature, wd5_local_time
+from .const import DOMAIN, MODE_FLOOR, MODE_ROOM, MODE_ROOM_FLOOR
+from .helpers import is_wd5, is_wg5, target_temperature, wd5_local_time
 from .models import OJMicrolineEntity
 from .schedule import current_setpoint, schedule_attributes
 
@@ -241,7 +242,7 @@ SENSOR_TYPES: list[OJMicrolineSensorInfo] = [
 
 
 async def async_setup_entry(
-    _hass: HomeAssistant,
+    hass: HomeAssistant,
     entry: OJMicrolineConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
@@ -249,7 +250,7 @@ async def async_setup_entry(
 
     Args:
     ----
-        _hass: The HomeAssistant instance.
+        hass: The HomeAssistant instance.
         entry: The ConfigEntry containing the user input.
         async_add_entities: The callback to provide the created entities to.
 
@@ -279,12 +280,21 @@ async def async_setup_entry(
                     )
                 )
 
-        # The WD5 and WG4 series report a schedule; the WG5 series does not.
-        # A WG4 thermostat on the local connection reports its own, which may
-        # come after the setup.
+        # The WD5 and WG4 series report a schedule in the format the sensor
+        # reads. A WG4 thermostat on the local connection reports its own,
+        # which may come after the setup. The library passes the schedule of
+        # a WG5 thermostat on in the cloud's own format, which the sensor
+        # cannot read (issue 496).
         thermostat = coordinator.data[idx]
         local_wg4 = coordinator.wg4_api is not None and coordinator.local is not None
-        if thermostat.schedule is not None or local_wg4:
+        if is_wg5(thermostat):
+            # Version 2.6.0 registered a schedule sensor for it that never
+            # worked; remove what it left in the entity registry.
+            registry = er.async_get(hass)
+            stale = registry.async_get_entity_id("sensor", DOMAIN, f"{idx}_schedule")
+            if stale is not None:
+                registry.async_remove(stale)
+        elif thermostat.schedule is not None or local_wg4:
             entities.append(OJMicrolineScheduleSensor(coordinator, idx))
 
     async_add_entities(entities)

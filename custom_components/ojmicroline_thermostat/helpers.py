@@ -21,12 +21,18 @@ if TYPE_CHECKING:
     from ojmicroline_thermostat import Thermostat
 
 WD5_MODEL = "OWD5"
+WG5_MODEL = "WG5"
 DAY_SECONDS = 86400
 
 
 def is_wd5(thermostat: Thermostat) -> bool:
     """Return whether the thermostat is a WD5-series thermostat."""
     return thermostat.model == WD5_MODEL
+
+
+def is_wg5(thermostat: Thermostat) -> bool:
+    """Return whether the thermostat is a WG5-series thermostat."""
+    return thermostat.model == WG5_MODEL
 
 
 def wd5_wall_clock(value: datetime | None) -> datetime | None:

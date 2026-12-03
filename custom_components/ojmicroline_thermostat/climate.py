@@ -56,6 +56,7 @@ from .const import (
 from .helpers import (
     current_temperature,
     is_wd5,
+    is_wg5,
     target_temperature,
     thermostat_name,
     wd5_date,
@@ -477,7 +478,9 @@ class OJMicrolineThermostat(OJMicrolineEntity, ClimateEntity):
 
         """
         thermostat = self.thermostat
-        if thermostat.schedule is None:
+        # The schedule of a WG5 thermostat is in another format, which only
+        # the vendor's app changes.
+        if thermostat.schedule is None or is_wg5(thermostat):
             msg = "This thermostat has no schedule that can be changed."
             raise ServiceValidationError(msg)
         if not is_wd5(thermostat):

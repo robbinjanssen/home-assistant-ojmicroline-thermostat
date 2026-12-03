@@ -11,10 +11,13 @@ from homeassistant.components.climate import (
 )
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE
+from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.ojmicroline_thermostat.api import api_from_config_entry_data
+from custom_components.ojmicroline_thermostat.const import DOMAIN
 
-from .conftest import WG5_DATA
+from .conftest import WG5_DATA, WG5_THERMOSTAT
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -58,6 +61,49 @@ async def test_entities(
     entity_state = hass.states.get(entity_id)
     assert entity_state is not None
     assert entity_state.state == state
+
+
+async def test_no_schedule_sensor(
+    hass: HomeAssistant,
+    mock_wg5_config_entry: MockConfigEntry,
+    mock_wg5_api: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A WG5 thermostat gets no schedule sensor, which cannot read its schedule.
+
+    The library passes the schedule of a WG5 thermostat on in the cloud's own
+    format (issue 496). A schedule sensor that version 2.6.0 left in the
+    entity registry is removed.
+    """
+    assert mock_wg5_api
+    mock_wg5_config_entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    stale = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{WG5_THERMOSTAT}_schedule",
+        config_entry=mock_wg5_config_entry,
+        suggested_object_id="bathroom_schedule",
+    )
+    assert await hass.config_entries.async_setup(mock_wg5_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    assert registry.async_get(stale.entity_id) is None
+    assert hass.states.get("sensor.bathroom_schedule") is None
+    assert "Error adding entity" not in caplog.text
+
+    # Nor can its schedule be changed here.
+    with pytest.raises(ServiceValidationError, match="no schedule"):
+        await hass.services.async_call(
+            DOMAIN,
+            "set_schedule",
+            {
+                ATTR_ENTITY_ID: "climate.bathroom",
+                "days": ["monday"],
+                "events": [{"time": "06:00", "temperature": 21.5}],
+            },
+            blocking=True,
+        )
 
 
 async def test_presets(hass: HomeAssistant, climate_entity_id: str) -> None:

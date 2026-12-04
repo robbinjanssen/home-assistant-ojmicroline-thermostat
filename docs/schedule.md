@@ -8,6 +8,10 @@ A WG4-series thermostat keeps its own weekly schedule, which the same sensor
 and card show; changing it needs the local connection, see
 [Weekly schedule (WG4 series)](#weekly-schedule-wg4-series).
 
+A WG5-series thermostat has a weekly schedule in its app as well, in another
+format: time windows with a temperature, and a base temperature in between.
+The integration does not show or change it yet.
+
 ## Entities (WD5 series)
 
 | Entity | Description |

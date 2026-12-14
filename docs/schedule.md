@@ -2,7 +2,9 @@
 
 WD5-series thermostats get a weekly schedule and a vacation. Like in the apps,
 these belong to the thermostat's group. They stay available while a thermostat
-is offline, because the cloud keeps those settings.
+is offline, because the cloud keeps those settings. With the [local
+connection](local-connection.md), a thermostat that only Home Assistant
+reaches gets a new schedule from Home Assistant, for that thermostat only.
 
 A WG4-series thermostat keeps its own weekly schedule, which the same sensor
 and card show; changing it needs the local connection, see

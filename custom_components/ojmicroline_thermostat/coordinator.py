@@ -35,6 +35,7 @@ from ojmicroline_thermostat import (
     OJMicrolineUnauthorizedError,
     OJMicrolineUnconfirmedError,
     Thermostat,
+    WD5LocalAPI,
     WG4LocalAPI,
 )
 from ojmicroline_thermostat.const import (
@@ -621,8 +622,10 @@ class OJMicrolineDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Thermosta
 
         Raises
         ------
-            ServiceValidationError: The thermostat has no schedule.
-            HomeAssistantError: The API refused the update.
+            ServiceValidationError: The thermostat has no schedule, or the
+                schedule does not fit the rules of the thermostat.
+            HomeAssistantError: The API or the thermostat refused the update,
+                or the thermostat did not confirm that it kept it.
 
         """
         if self.wd5_api is None:
@@ -630,6 +633,14 @@ class OJMicrolineDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Thermosta
             raise ServiceValidationError(msg)
         try:
             await self.async_set_schedule(thermostat, edit)
+        except OJMicrolineScheduleError as error:
+            raise ServiceValidationError(str(error)) from error
+        except OJMicrolineUnconfirmedError as error:
+            msg = (
+                "The thermostat accepted the schedule, but did not confirm that "
+                "it kept it. Check its schedule before trying again."
+            )
+            raise HomeAssistantError(msg) from error
         except OJMicrolineError as error:
             raise HomeAssistantError(str(error)) from error
         await self.async_request_delayed_refresh()
@@ -705,23 +716,50 @@ class OJMicrolineDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Thermosta
     ) -> None:
         """Change the weekly schedule of a thermostat's group.
 
+        Through the cloud, the schedule of the whole group changes, as in the
+        vendor's app. A thermostat that only the local gateway reaches gets
+        the schedule from the gateway instead, and only that thermostat: the
+        library decides which way, as it does for a mode.
+
         Args:
         ----
             thermostat: The thermostat whose group to update.
             edit: Returns the new schedule, given the one the group has now.
-                With a local gateway that is the schedule the cloud holds at
-                this moment, which can be newer than the thermostat's here.
+                Through the cloud with a local gateway that is the schedule
+                the cloud holds at that moment, which can be newer than the
+                thermostat's here. Through the gateway it is the schedule the
+                thermostat reported.
 
         Raises:
         ------
-            OJMicrolineError: The API refused the update.
+            OJMicrolineScheduleError: The schedule does not fit the rules of
+                the thermostat.
+            OJMicrolineUnconfirmedError: The thermostat accepted the schedule
+                from the gateway, but did not confirm that it kept it.
+            OJMicrolineError: The API or the thermostat refused the update,
+                or neither the cloud nor the gateway reaches the thermostat.
 
         """
 
         def changes(group: Thermostat) -> dict[str, Any]:
             return {"Schedule": edit(group.schedule or thermostat.schedule or {})}
 
-        await self._async_update_group(thermostat, changes, exclude_vacation=True)
+        async def through_cloud() -> None:
+            await self._async_update_group(thermostat, changes, exclude_vacation=True)
+
+        api = None if self.local is None else self.local.api
+        if not isinstance(api, WD5LocalAPI):
+            await through_cloud()
+            return
+        if not api.can_set_schedule(thermostat.serial_number):
+            msg = (
+                "The schedule cannot be changed: the thermostat is not connected "
+                "to Home Assistant, and the cloud does not reach it."
+            )
+            raise OJMicrolineError(msg)
+        await api.set_schedule(
+            thermostat, edit(thermostat.schedule or {}), through_cloud=through_cloud
+        )
 
     async def async_fetch_energy(
         self, thermostat: Thermostat, view_type: int, day: date, history: int

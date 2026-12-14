@@ -184,6 +184,14 @@ work on a branch.
     the card the series (`series` attribute). The `set_schedule` action stays
     in °C; the card converts to and from Fahrenheit, and sends the exact °C
     value of an event whose temperature was not changed.
+  - WD5 schedule: `async_set_schedule()` goes through the cloud
+    (`_async_update_group()`) unless the local API is a `WD5LocalAPI`; then
+    `WD5LocalAPI.set_schedule()` decides, as for a mode: through the cloud
+    (passed in as `through_cloud`) for a thermostat the cloud reaches, from
+    the gateway for one only the gateway reaches, which changes that
+    thermostat only and is confirmed by a reconnect (up to about 90
+    seconds). The library checks the schedule first
+    (`OJMicrolineScheduleError` becomes a `ServiceValidationError`).
   - A WG4 thermostat that is relayed gets a manual temperature when the
     comfort mode fails because the cloud cannot be reached
     (`_gateway_sets_manual()`). That only holds where the gateway cannot

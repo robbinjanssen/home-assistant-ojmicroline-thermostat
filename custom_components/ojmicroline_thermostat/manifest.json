@@ -19,7 +19,7 @@
         "ojmicroline_thermostat"
     ],
     "requirements": [
-        "ojmicroline-thermostat==3.10.0"
+        "ojmicroline-thermostat@git+https://github.com/robbinjanssen/python-ojmicroline-thermostat.git@3b1973c023ad4f060b724f2c0b7b2926ba23ae59"
     ],
     "version": "0.0.0"
 }

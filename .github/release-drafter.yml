@@ -1,59 +1,55 @@
 ---
 name-template: '$RESOLVED_VERSION'
 tag-template: '$RESOLVED_VERSION'
-change-template: '- [#$NUMBER] $TITLE [@$AUTHOR](https://github.com/$AUTHOR)'
+change-template: '- [$CHANGE_REFERENCE] $CHANGE_TITLE [@$CHANGE_AUTHOR]($CHANGE_AUTHOR_URL)'
 sort-direction: ascending
 
-exclude-labels:
-  - 'skip-changelog'
-
 categories:
+  - type: "pre-exclude"
+    when:
+      label: "skip-changelog"
   - title: "🚨 Breaking changes"
-    labels:
-      - "breaking-change"
+    semver-increment: "major"
+    when:
+      label: "breaking-change"
   - title: "✨ New features"
-    labels:
-      - "new-feature"
+    semver-increment: "minor"
+    when:
+      label: "new-feature"
   - title: "🐛 Bug fixes"
-    labels:
-      - "bugfix"
+    when:
+      label: "bugfix"
   - title: "🚀 Enhancements"
-    labels:
-      - "enhancement"
-      - "refactor"
-      - "performance"
+    when:
+      labels:
+        - "enhancement"
+        - "refactor"
+        - "performance"
   - title: "🧰 Maintenance"
-    labels:
-      - "maintenance"
-      - "ci"
-      - "security"
+    when:
+      labels:
+        - "maintenance"
+        - "ci"
+        - "security"
   - title: "📚 Documentation"
-    labels:
-      - "documentation"
+    when:
+      label: "documentation"
   - title: "⬆️ Dependency updates"
     collapse-after: 1
-    labels:
-      - "dependencies"
-
-version-resolver:
-  major:
-    labels:
-      - "major"
-      - "breaking-change"
-  minor:
-    labels:
-      - "minor"
-      - "new-feature"
-  patch:
-    labels:
-      - "bugfix"
-      - "ci"
-      - "dependencies"
-      - "documentation"
-      - "enhancement"
-      - "performance"
-      - "refactor"
-  default: patch
+    when:
+      label: "dependencies"
+  # Labels that only set the version.
+  - type: "version-resolver"
+    semver-increment: "major"
+    when:
+      label: "major"
+  - type: "version-resolver"
+    semver-increment: "minor"
+    when:
+      label: "minor"
+  # Every other change is a patch.
+  - type: "version-resolver"
+    semver-increment: "patch"
 
 template: |
   ## What’s changed

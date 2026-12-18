@@ -6,6 +6,7 @@ from unittest.mock import patch
 import pytest
 from ojmicroline_thermostat import OJMicrolineError
 
+from . import load_fixture
 from .conftest import WG4_HOST
 
 if TYPE_CHECKING:
@@ -66,6 +67,12 @@ async def test_unavailable_when_update_fails(
         headers={"Content-Type": "application/json"},
     )
     mock_wg4_api.get(f"{WG4_HOST}/api/thermostats", status=500)
+    # The energy usage of the setup may still be on its way.
+    mock_wg4_api.get(
+        f"{WG4_HOST}/api/energyusage",
+        text=load_fixture("wg4_energy.json"),
+        headers={"Content-Type": "application/json"},
+    )
     await mock_config_entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
 

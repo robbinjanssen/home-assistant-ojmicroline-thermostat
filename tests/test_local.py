@@ -46,6 +46,7 @@ from ojmicroline_thermostat import (
     GatewayMode,
     OJMicrolineConnectionError,
     OJMicrolineError,
+    OJMicrolineScheduleError,
     OJMicrolineTimeoutError,
     OJMicrolineUnconfirmedError,
     UpstreamStatus,
@@ -1121,8 +1122,6 @@ async def test_wd5_local_only_refuses_what_only_the_cloud_sets(
     await coordinator.async_set_regulation_mode(thermostat, REGULATION_FROST_PROTECTION)
     send.assert_awaited_once()
     with pytest.raises(OJMicrolineError, match="not connected"):
-        await coordinator.async_set_schedule(thermostat, lambda _schedule: {})
-    with pytest.raises(OJMicrolineError, match="not connected"):
         await coordinator.async_set_vacation(
             thermostat, date(2026, 12, 1), date(2026, 12, 8), enabled=False
         )
@@ -1149,10 +1148,71 @@ async def test_wd5_group_change_starts_from_the_cloud(
     thermostat = coordinator.data[WD5_SERIAL]
     assert thermostat.regulation_mode == REGULATION_COMFORT
 
-    await coordinator.async_set_schedule(thermostat, lambda _schedule: {"Days": []})
+    send = AsyncMock()
+    _gateway(entry).set_schedule = send  # type: ignore[method-assign]
+    await coordinator.async_set_schedule(thermostat, lambda schedule: schedule)
     group = _updates(mock_wd5_api)[-1]["SetGroup"]
     assert group["RegulationMode"] == REGULATION_SCHEDULE
-    assert group["Schedule"] == {"Days": []}
+    assert group["Schedule"] == thermostat.schedule
+    # A relayed thermostat gets its schedule through the cloud, as its mode.
+    send.assert_not_awaited()
+
+
+async def test_wd5_local_only_schedule_goes_to_the_gateway(
+    hass: HomeAssistant, mock_wd5_api: AiohttpClientMocker
+) -> None:
+    """Test the schedule of a thermostat only the gateway reaches is sent there."""
+    entry = _wd5_entry("local")
+    await _setup(hass, entry)
+    _report(entry, WD5_SERIAL, Online=True)
+    await _deliver(hass, entry)
+    coordinator = entry.runtime_data
+    thermostat = coordinator.data[WD5_SERIAL]
+    send = AsyncMock()
+    _gateway(entry).set_schedule = send  # type: ignore[method-assign]
+
+    def edit(schedule: dict[str, Any]) -> dict[str, Any]:
+        days = [dict(day, Events=list(day["Events"])) for day in schedule["Days"]]
+        days[0]["Events"][0] = dict(days[0]["Events"][0], Temperature=2350)
+        return {**schedule, "Days": days}
+
+    await coordinator.async_change_schedule(thermostat, edit)
+    send.assert_awaited_once()
+    assert send.await_args is not None
+    serial, schedule = send.await_args.args
+    assert serial == WD5_SERIAL
+    assert schedule["Days"][0]["Events"][0]["Temperature"] == 2350
+    # Nothing went to the cloud, which does not reach the thermostat.
+    assert not _updates(mock_wd5_api)
+
+
+@pytest.mark.parametrize(
+    ("error", "raised", "match"),
+    [
+        (OJMicrolineScheduleError("too warm"), ServiceValidationError, "too warm"),
+        (OJMicrolineUnconfirmedError("late"), HomeAssistantError, "did not confirm"),
+        (OJMicrolineError("refused"), HomeAssistantError, "refused"),
+    ],
+)
+@pytest.mark.usefixtures("mock_wd5_api")
+async def test_wd5_schedule_errors_of_the_gateway(
+    hass: HomeAssistant,
+    error: OJMicrolineError,
+    raised: type[HomeAssistantError],
+    match: str,
+) -> None:
+    """Test what the gateway raises is told as Home Assistant does."""
+    entry = _wd5_entry("local")
+    await _setup(hass, entry)
+    _report(entry, WD5_SERIAL, Online=True)
+    await _deliver(hass, entry)
+    coordinator = entry.runtime_data
+    _gateway(entry).set_schedule = AsyncMock(side_effect=error)  # type: ignore[method-assign]
+
+    with pytest.raises(raised, match=match):
+        await coordinator.async_change_schedule(
+            coordinator.data[WD5_SERIAL], lambda schedule: schedule
+        )
 
 
 @pytest.mark.usefixtures("mock_wg4_api")

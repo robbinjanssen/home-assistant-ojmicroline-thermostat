@@ -80,6 +80,7 @@ thermostats are polled every minute.
 - [Apps and login settings][docs-apps]: hosts, customer IDs and application codes per app.
 - [Energy][docs-energy]: energy statistics, the energy dashboard, power and energy price.
 - [Schedule and vacation][docs-schedule]: the schedule card, the weekly schedule of WG4-series thermostats, and the `set_schedule`, `set_vacation` and `cancel_vacation` actions.
+- Identify a thermostat and set the mode of one thermostat (WD5 series): the **Flash display** button, and the `flash_thermostat` and `set_thermostat_mode` actions. They use the cloud, also with a local connection, and `set_thermostat_mode` leaves the rest of the group alone.
 - [Local connection][docs-local]: keep control when your internet or OJ's cloud is down.
 
 ## Contributing

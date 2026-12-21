@@ -187,6 +187,11 @@
             "open_window_detection": {
                 "name": "Open-raamdetectie"
             }
+        },
+        "button": {
+            "flash_display": {
+                "name": "Display laten knipperen"
+            }
         }
     },
     "options": {

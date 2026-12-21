@@ -36,6 +36,7 @@ PLATFORMS = [
     Platform.DATE,
     Platform.SWITCH,
     Platform.NUMBER,
+    Platform.BUTTON,
 ]
 
 

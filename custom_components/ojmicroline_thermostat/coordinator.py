@@ -615,6 +615,58 @@ class OJMicrolineDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Thermosta
             raise HomeAssistantError(str(error)) from error
         await self.async_request_delayed_refresh()
 
+    async def async_set_thermostat_mode(
+        self,
+        thermostat: Thermostat,
+        regulation_mode: int,
+        temperature: int | None,
+    ) -> None:
+        """Set the mode of one thermostat through the cloud (WD5 series).
+
+        Unlike a preset, this leaves the other thermostats of the group alone.
+
+        Raises
+        ------
+            ServiceValidationError: The thermostat is not a WD5-series one.
+            HomeAssistantError: The API refused the update.
+
+        """
+        api = self.wd5_api
+        if api is None:
+            msg = "This can only be done on WD5-series thermostats."
+            raise ServiceValidationError(msg)
+        try:
+            await self._async_with_session(
+                lambda: api.set_thermostat_regulation_mode(
+                    thermostat, regulation_mode, temperature
+                )
+            )
+        except OJMicrolineError as error:
+            raise HomeAssistantError(str(error)) from error
+        await self.async_request_delayed_refresh()
+
+    async def async_flash_thermostat(
+        self, thermostat: Thermostat, seconds: int
+    ) -> None:
+        """Make a thermostat flash through the cloud (WD5 series).
+
+        Raises
+        ------
+            ServiceValidationError: The thermostat is not a WD5-series one.
+            HomeAssistantError: The API refused the request.
+
+        """
+        api = self.wd5_api
+        if api is None:
+            msg = "Flashing can only be done on WD5-series thermostats."
+            raise ServiceValidationError(msg)
+        try:
+            await self._async_with_session(
+                lambda: api.flash_thermostat(thermostat, seconds)
+            )
+        except OJMicrolineError as error:
+            raise HomeAssistantError(str(error)) from error
+
     async def async_change_schedule(
         self, thermostat: Thermostat, edit: ScheduleEdit
     ) -> None:

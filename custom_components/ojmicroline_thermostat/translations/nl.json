@@ -187,6 +187,11 @@
             "open_window_detection": {
                 "name": "Open-raamdetectie"
             }
+        },
+        "button": {
+            "flash_display": {
+                "name": "Display laten knipperen"
+            }
         }
     },
     "options": {
@@ -247,6 +252,30 @@
                 "events": {
                     "name": "Momenten",
                     "description": "De momenten van de dag op volgorde, elk met een tijd (UU:MM) en een temperatuur in °C, binnen de grenzen van de thermostaat."
+                }
+            }
+        },
+        "flash_thermostat": {
+            "name": "Thermostaat laten knipperen",
+            "description": "Laat de thermostaat knipperen, om hem te onderscheiden van de andere (WD5-serie, via de cloud).",
+            "fields": {
+                "seconds": {
+                    "name": "Seconden",
+                    "description": "Hoe lang de thermostaat knippert."
+                }
+            }
+        },
+        "set_thermostat_mode": {
+            "name": "Modus van thermostaat instellen",
+            "description": "Stel de modus van alleen deze thermostaat in, zonder de andere thermostaten van de groep te veranderen (WD5-serie, via de cloud). De volgende wijziging van de groep, zoals een voorinstelling, zet deze thermostaat weer mee.",
+            "fields": {
+                "preset": {
+                    "name": "Voorinstelling",
+                    "description": "De modus die je wilt instellen."
+                },
+                "temperature": {
+                    "name": "Temperatuur",
+                    "description": "De temperatuur in °C, ook als Home Assistant °F gebruikt, voor handmatig en comfort. Laat leeg om de temperatuur te houden die in de thermostaat staat."
                 }
             }
         }

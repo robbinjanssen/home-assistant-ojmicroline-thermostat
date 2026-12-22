@@ -189,6 +189,11 @@
             "open_window_detection": {
                 "name": "Open window detection"
             }
+        },
+        "button": {
+            "flash_display": {
+                "name": "Flash display"
+            }
         }
     },
     "options": {
@@ -249,6 +254,30 @@
                 "events": {
                     "name": "Events",
                     "description": "The day's events in order, each with a time (HH:MM) and a temperature in °C, within the limits of the thermostat."
+                }
+            }
+        },
+        "flash_thermostat": {
+            "name": "Flash thermostat",
+            "description": "Make the thermostat flash, to tell it apart from the others (WD5 series, through the cloud).",
+            "fields": {
+                "seconds": {
+                    "name": "Seconds",
+                    "description": "How long the thermostat flashes."
+                }
+            }
+        },
+        "set_thermostat_mode": {
+            "name": "Set thermostat mode",
+            "description": "Set the mode of this thermostat only, without changing the other thermostats of its group (WD5 series, through the cloud). The next change of the group, such as a preset, sets this thermostat again.",
+            "fields": {
+                "preset": {
+                    "name": "Preset",
+                    "description": "The mode to set."
+                },
+                "temperature": {
+                    "name": "Temperature",
+                    "description": "The temperature in °C, also when Home Assistant uses °F, for manual and comfort. Leave empty to keep the one stored in the thermostat."
                 }
             }
         }

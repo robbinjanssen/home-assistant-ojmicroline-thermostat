@@ -1,6 +1,6 @@
 """Tests for WD5-series thermostats."""
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 from homeassistant.components.climate import (
@@ -13,6 +13,10 @@ from homeassistant.components.climate import (
 )
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from ojmicroline_thermostat.const import REGULATION_COMFORT
+
+from .conftest import DOMAIN, WD5_HOST
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
@@ -103,3 +107,93 @@ async def test_set_comfort_uses_stored_temperature(
         if call[1].path == "/api/Group/UpdateGroup"
     ]
     assert updates[-1]["SetGroup"]["ComfortSetpoint"] == 2300
+
+
+def _thermostat_requests(
+    aioclient_mock: AiohttpClientMocker, path: str
+) -> list[dict[str, Any]]:
+    return [
+        call[2]
+        for call in aioclient_mock.mock_calls
+        if call[1].path == f"/api/Thermostat/{path}"
+    ]
+
+
+def _answer(aioclient_mock: AiohttpClientMocker, path: str, error_code: int) -> None:
+    aioclient_mock.post(
+        f"{WD5_HOST}/api/Thermostat/{path}",
+        json={"ErrorCode": error_code},
+        headers={"Content-Type": "application/json"},
+    )
+
+
+async def test_set_thermostat_mode(
+    hass: HomeAssistant, climate_entity_id: str, mock_wd5_api: AiohttpClientMocker
+) -> None:
+    """Test the mode of one thermostat is set without changing its group."""
+    _answer(mock_wd5_api, "UpdateThermostat", 0)
+
+    await hass.services.async_call(
+        DOMAIN,
+        "set_thermostat_mode",
+        {ATTR_ENTITY_ID: climate_entity_id, "preset": "comfort", "temperature": 22.5},
+        blocking=True,
+    )
+
+    updates = _thermostat_requests(mock_wd5_api, "UpdateThermostat")
+    assert len(updates) == 1
+    assert updates[0]["SetThermostat"]["RegulationMode"] == REGULATION_COMFORT
+    assert updates[0]["SetThermostat"]["ComfortSetpoint"] == 2250
+    assert _group_updates(mock_wd5_api) == 0
+
+
+async def test_set_thermostat_mode_refused(
+    hass: HomeAssistant, climate_entity_id: str, mock_wd5_api: AiohttpClientMocker
+) -> None:
+    """Test a refused mode of one thermostat is reported."""
+    _answer(mock_wd5_api, "UpdateThermostat", 1)
+
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            DOMAIN,
+            "set_thermostat_mode",
+            {ATTR_ENTITY_ID: climate_entity_id, "preset": "manual"},
+            blocking=True,
+        )
+
+
+async def test_flash_thermostat(
+    hass: HomeAssistant, climate_entity_id: str, mock_wd5_api: AiohttpClientMocker
+) -> None:
+    """Test the flash action sends how long the thermostat flashes."""
+    _answer(mock_wd5_api, "FlashThermostat", 0)
+
+    await hass.services.async_call(
+        DOMAIN,
+        "flash_thermostat",
+        {ATTR_ENTITY_ID: climate_entity_id, "seconds": 5},
+        blocking=True,
+    )
+
+    flashes = _thermostat_requests(mock_wd5_api, "FlashThermostat")
+    assert [flash["SecondFlash"] for flash in flashes] == [5]
+
+
+@pytest.mark.usefixtures("mock_wg4_api")
+async def test_thermostat_actions_need_wd5(
+    hass: HomeAssistant, mock_config_entry: MockConfigEntry
+) -> None:
+    """Test the actions on one thermostat are refused for the WG4 series."""
+    mock_config_entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    entity_id = min(hass.states.async_entity_ids(CLIMATE_DOMAIN))
+
+    for service, data in (
+        ("flash_thermostat", {}),
+        ("set_thermostat_mode", {"preset": "manual"}),
+    ):
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(
+                DOMAIN, service, {ATTR_ENTITY_ID: entity_id, **data}, blocking=True
+            )

@@ -38,6 +38,8 @@ from .const import (
     ATTR_DAYS,
     ATTR_END_DATE,
     ATTR_EVENTS,
+    ATTR_PRESET,
+    ATTR_SECONDS,
     ATTR_START_DATE,
     ATTR_TIME,
     CONF_COMFORT_MODE_DURATION,
@@ -50,7 +52,9 @@ from .const import (
     PRESET_SCHEDULE,
     PRESET_VACATION,
     SERVICE_CANCEL_VACATION,
+    SERVICE_FLASH_THERMOSTAT,
     SERVICE_SET_SCHEDULE,
+    SERVICE_SET_THERMOSTAT_MODE,
     SERVICE_SET_VACATION,
 )
 from .helpers import (
@@ -124,6 +128,27 @@ async def async_setup_entry(
     )
     platform.async_register_entity_service(
         SERVICE_CANCEL_VACATION, {}, "async_cancel_vacation"
+    )
+    platform.async_register_entity_service(
+        SERVICE_FLASH_THERMOSTAT,
+        {
+            probatio.Optional(ATTR_SECONDS, default=10): probatio.All(
+                probatio.Coerce(int), probatio.Range(min=1, max=60)
+            )
+        },
+        "async_flash_thermostat",
+    )
+    platform.async_register_entity_service(
+        SERVICE_SET_THERMOSTAT_MODE,
+        {
+            probatio.Required(ATTR_PRESET): probatio.In(
+                sorted(set(HA_TO_VENDOR_STATE) - {PRESET_VACATION})
+            ),
+            probatio.Optional(ATTR_TEMPERATURE): probatio.All(
+                probatio.Coerce(float), probatio.Range(min=5, max=40)
+            ),
+        },
+        "async_set_thermostat_mode",
     )
     platform.async_register_entity_service(
         SERVICE_SET_SCHEDULE,
@@ -453,6 +478,34 @@ class OJMicrolineThermostat(OJMicrolineEntity, ClimateEntity):
         await self.coordinator.async_change_vacation(
             self.thermostat, start_date, end_date, enabled=True
         )
+
+    async def async_set_thermostat_mode(
+        self, preset: str, temperature: float | None = None
+    ) -> None:
+        """Set the mode of this thermostat only, not of its whole group.
+
+        Args:
+        ----
+            preset: The preset to set.
+            temperature: The temperature for manual and comfort, in °C.
+
+        """
+        await self.coordinator.async_set_thermostat_mode(
+            self.thermostat,
+            HA_TO_VENDOR_STATE[preset],
+            None if temperature is None else round(temperature * 100),
+            self.options.get(CONF_COMFORT_MODE_DURATION),
+        )
+
+    async def async_flash_thermostat(self, seconds: int = 10) -> None:
+        """Make this thermostat flash, to tell it apart from the others.
+
+        Args:
+        ----
+            seconds: How long the thermostat flashes.
+
+        """
+        await self.coordinator.async_flash_thermostat(self.thermostat, seconds)
 
     async def async_cancel_vacation(self) -> None:
         """Cancel the (scheduled or active) vacation for this thermostat's group."""

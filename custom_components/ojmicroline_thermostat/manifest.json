@@ -19,7 +19,7 @@
         "ojmicroline_thermostat"
     ],
     "requirements": [
-        "ojmicroline-thermostat==3.11.0"
+        "ojmicroline-thermostat==3.12.0"
     ],
     "version": "0.0.0"
 }

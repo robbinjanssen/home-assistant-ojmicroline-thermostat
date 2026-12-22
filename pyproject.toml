@@ -22,6 +22,10 @@ dev = [
 [tool.uv]
 # This repository is a Home Assistant integration, not a Python package.
 package = false
+# The test plugin of Home Assistant patches habluetooth.util.recover_adapter,
+# which habluetooth 8 and later no longer have. Home Assistant itself pins
+# habluetooth 7, so the lock file maintenance must not go past it.
+constraint-dependencies = ["habluetooth<8"]
 
 [tool.uv.sources]
 # Develop against the library's main branch, the manifest pins the release.

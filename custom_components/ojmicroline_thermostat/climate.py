@@ -144,7 +144,9 @@ async def async_setup_entry(
             probatio.Required(ATTR_PRESET): probatio.In(
                 sorted(set(HA_TO_VENDOR_STATE) - {PRESET_VACATION})
             ),
-            probatio.Optional(ATTR_TEMPERATURE): probatio.Coerce(float),
+            probatio.Optional(ATTR_TEMPERATURE): probatio.All(
+                probatio.Coerce(float), probatio.Range(min=5, max=40)
+            ),
         },
         "async_set_thermostat_mode",
     )
@@ -492,6 +494,7 @@ class OJMicrolineThermostat(OJMicrolineEntity, ClimateEntity):
             self.thermostat,
             HA_TO_VENDOR_STATE[preset],
             None if temperature is None else round(temperature * 100),
+            self.options.get(CONF_COMFORT_MODE_DURATION),
         )
 
     async def async_flash_thermostat(self, seconds: int = 10) -> None:

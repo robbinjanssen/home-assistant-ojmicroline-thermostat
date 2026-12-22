@@ -615,30 +615,66 @@ class OJMicrolineDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Thermosta
             raise HomeAssistantError(str(error)) from error
         await self.async_request_delayed_refresh()
 
+    def _async_thermostat_api(self, thermostat: Thermostat, what: str) -> WD5API:
+        """Return the cloud API for a change of one WD5-series thermostat.
+
+        Raises
+        ------
+            ServiceValidationError: The thermostat is not a WD5-series one.
+            HomeAssistantError: Only the local gateway reaches the thermostat.
+
+        """
+        api = self.wd5_api
+        if api is None:
+            msg = f"{what} can only be done on WD5-series thermostats."
+            raise ServiceValidationError(msg)
+        if self.local is not None and not self.local.api.cloud_reaches(
+            thermostat.serial_number
+        ):
+            # The cloud would accept the request, which then never arrives.
+            raise HomeAssistantError(NOT_RELAYED)
+        return api
+
     async def async_set_thermostat_mode(
         self,
         thermostat: Thermostat,
         regulation_mode: int,
         temperature: int | None,
+        duration: int | None = None,
     ) -> None:
         """Set the mode of one thermostat through the cloud (WD5 series).
 
-        Unlike a preset, this leaves the other thermostats of the group alone.
+        Unlike a preset, this leaves the other thermostats of the group alone,
+        until the next change of the group sets them all again.
 
         Raises
         ------
             ServiceValidationError: The thermostat is not a WD5-series one.
-            HomeAssistantError: The API refused the update.
+            HomeAssistantError: The API refused the update, or only the local
+                gateway reaches the thermostat.
 
         """
-        api = self.wd5_api
-        if api is None:
-            msg = "This can only be done on WD5-series thermostats."
-            raise ServiceValidationError(msg)
+        api = self._async_thermostat_api(
+            thermostat, "Setting the mode of one thermostat"
+        )
+        if self.local is not None:
+            # The request sends the name and vacation of the thermostat along,
+            # so it starts from what the cloud knows now (see
+            # _async_update_group).
+            try:
+                await self.local.api.refresh()
+            except OJMicrolineResultsError as error:
+                _LOGGER.debug(
+                    "Changing a thermostat from the last known settings: %s", error
+                )
+            thermostat = self._async_group_view(thermostat)
         try:
             await self._async_with_session(
                 lambda: api.set_thermostat_regulation_mode(
-                    thermostat, regulation_mode, temperature
+                    thermostat,
+                    regulation_mode,
+                    temperature,
+                    duration or COMFORT_DURATION,
                 )
             )
         except OJMicrolineError as error:
@@ -653,13 +689,11 @@ class OJMicrolineDataUpdateCoordinator(DataUpdateCoordinator[dict[str, Thermosta
         Raises
         ------
             ServiceValidationError: The thermostat is not a WD5-series one.
-            HomeAssistantError: The API refused the request.
+            HomeAssistantError: The API refused the request, or only the local
+                gateway reaches the thermostat.
 
         """
-        api = self.wd5_api
-        if api is None:
-            msg = "Flashing can only be done on WD5-series thermostats."
-            raise ServiceValidationError(msg)
+        api = self._async_thermostat_api(thermostat, "Flashing")
         try:
             await self._async_with_session(
                 lambda: api.flash_thermostat(thermostat, seconds)

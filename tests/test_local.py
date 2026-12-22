@@ -1134,6 +1134,50 @@ async def test_wd5_local_only_refuses_what_only_the_cloud_sets(
     assert len(_updates(mock_wd5_api)) == 1
 
 
+async def test_wd5_thermostat_actions_need_the_cloud(
+    hass: HomeAssistant, mock_wd5_api: AiohttpClientMocker
+) -> None:
+    """Test flashing and the mode of one thermostat need a cloud that reaches it.
+
+    Both go through the cloud only, which would accept them for a thermostat
+    on the gateway and never deliver them.
+    """
+    for path in ("UpdateThermostat", "FlashThermostat"):
+        mock_wd5_api.post(
+            f"{WD5_HOST}/api/Thermostat/{path}",
+            json={"ErrorCode": 0},
+            headers={"Content-Type": "application/json"},
+        )
+    entry = _wd5_entry("local")
+    await _setup(hass, entry)
+    _report(entry, WD5_SERIAL, Online=True)
+    await _deliver(hass, entry)
+    coordinator = entry.runtime_data
+    thermostat = coordinator.data[WD5_SERIAL]
+
+    with pytest.raises(HomeAssistantError, match="not connected"):
+        await coordinator.async_flash_thermostat(thermostat, 10)
+    with pytest.raises(HomeAssistantError, match="not connected"):
+        await coordinator.async_set_thermostat_mode(thermostat, REGULATION_MANUAL, 2000)
+    assert _requests(mock_wd5_api, "/api/Thermostat/FlashThermostat") == 0
+    assert _requests(mock_wd5_api, "/api/Thermostat/UpdateThermostat") == 0
+
+    # The thermostat that never connected here still reaches the cloud.
+    other = coordinator.data[WD5_OTHER]
+    await coordinator.async_flash_thermostat(other, 10)
+    await coordinator.async_set_thermostat_mode(other, REGULATION_MANUAL, 2000)
+    assert _requests(mock_wd5_api, "/api/Thermostat/FlashThermostat") == 1
+    updates = [
+        call[2]
+        for call in mock_wd5_api.mock_calls
+        if call[1].path == "/api/Thermostat/UpdateThermostat"
+    ]
+    assert len(updates) == 1
+    assert updates[0]["ThermostatID"] == WD5_OTHER
+    assert updates[0]["SetThermostat"]["ManualModeSetpoint"] == 2000
+    assert not _updates(mock_wd5_api)
+
+
 async def test_wd5_group_change_starts_from_the_cloud(
     hass: HomeAssistant, mock_wd5_api: AiohttpClientMocker
 ) -> None:

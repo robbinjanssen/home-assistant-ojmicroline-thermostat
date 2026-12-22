@@ -269,7 +269,7 @@
         },
         "set_thermostat_mode": {
             "name": "Set thermostat mode",
-            "description": "Set the mode of this thermostat only, without changing the other thermostats of its group (WD5 series, through the cloud). For testing.",
+            "description": "Set the mode of this thermostat only, without changing the other thermostats of its group (WD5 series, through the cloud). The next change of the group, such as a preset, sets this thermostat again.",
             "fields": {
                 "preset": {
                     "name": "Preset",
@@ -277,7 +277,7 @@
                 },
                 "temperature": {
                     "name": "Temperature",
-                    "description": "The temperature in °C, for manual and comfort. Leave empty to keep the one stored in the thermostat."
+                    "description": "The temperature in °C, also when Home Assistant uses °F, for manual and comfort. Leave empty to keep the one stored in the thermostat."
                 }
             }
         }

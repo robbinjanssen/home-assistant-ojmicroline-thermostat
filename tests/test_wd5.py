@@ -16,6 +16,8 @@ from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from ojmicroline_thermostat.const import REGULATION_COMFORT
 
+from custom_components.ojmicroline_thermostat.helpers import format_wd5
+
 from .conftest import DOMAIN, WD5_HOST
 
 if TYPE_CHECKING:
@@ -128,9 +130,16 @@ def _answer(aioclient_mock: AiohttpClientMocker, path: str, error_code: int) -> 
 
 
 async def test_set_thermostat_mode(
-    hass: HomeAssistant, climate_entity_id: str, mock_wd5_api: AiohttpClientMocker
+    hass: HomeAssistant,
+    climate_entity_id: str,
+    mock_wd5_api: AiohttpClientMocker,
+    mock_wd5_config_entry: MockConfigEntry,
 ) -> None:
-    """Test the mode of one thermostat is set without changing its group."""
+    """Test the mode of one thermostat is set without changing its group.
+
+    The dates it keeps go back as the API sent them, not moved by the UTC
+    offset (library PR 742): a vacation would move a day otherwise.
+    """
     _answer(mock_wd5_api, "UpdateThermostat", 0)
 
     await hass.services.async_call(
@@ -145,6 +154,14 @@ async def test_set_thermostat_mode(
     assert updates[0]["SetThermostat"]["RegulationMode"] == REGULATION_COMFORT
     assert updates[0]["SetThermostat"]["ComfortSetpoint"] == 2250
     assert _group_updates(mock_wd5_api) == 0
+
+    thermostat = mock_wd5_config_entry.runtime_data.data[updates[0]["ThermostatID"]]
+    assert thermostat.vacation_begin_time is not None
+    assert thermostat.vacation_begin_time.utcoffset()
+    sent = updates[0]["SetThermostat"]
+    assert sent["VacationBeginDay"] == format_wd5(thermostat.vacation_begin_time)
+    assert sent["VacationEndDay"] == format_wd5(thermostat.vacation_end_time)
+    assert sent["BoostEndTime"] == format_wd5(thermostat.boost_end_time)
 
 
 async def test_set_thermostat_mode_refused(

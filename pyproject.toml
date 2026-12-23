@@ -12,7 +12,7 @@ dependencies = ["ojmicroline-thermostat"]
 dev = [
   "codespell==2.4.3",
   "mypy==2.5.0",
-  "prek==0.6.1",
+  "prek==0.6.2",
   "pylint==4.2.1",
   "pytest-homeassistant-custom-component==0.13.375",
   "ruff==0.17.8",

@@ -2057,7 +2057,7 @@ wheels = [
 [[package]]
 name = "ojmicroline-thermostat"
 version = "0.0.0"
-source = { git = "https://github.com/robbinjanssen/python-ojmicroline-thermostat.git?branch=main#b02f9ef66a454193a5a067bd752749aa432fc313" }
+source = { git = "https://github.com/robbinjanssen/python-ojmicroline-thermostat.git?branch=main#b1c1db572b373ae51da795e8d33f65d49657d7c5" }
 dependencies = [
     { name = "aiohttp" },
     { name = "yarl" },

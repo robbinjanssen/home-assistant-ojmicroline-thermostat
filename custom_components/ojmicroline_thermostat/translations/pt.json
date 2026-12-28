@@ -42,10 +42,12 @@
                 "data": {
                     "username": "Utilizador",
                     "password": "Senha",
-                    "host": "Endereço"
+                    "host": "Endereço",
+                    "application": "Código da aplicação"
                 },
                 "data_description": {
-                    "host": "Deixe em branco para usar o padrão. Se especificado, omita https://."
+                    "host": "Deixe em branco para usar o padrão. Se especificado, omita https://.",
+                    "application": "O código de aplicação enviado ao iniciar sessão. Os termóstatos WG4 normais usam 2 (a predefinição); o Danfoss LX (lxwifi.danfoss.us) precisa de 4."
                 }
             },
             "reauth_confirm": {
@@ -187,6 +189,11 @@
             "open_window_detection": {
                 "name": "Deteção de janela aberta"
             }
+        },
+        "button": {
+            "flash_display": {
+                "name": "Fazer piscar o ecrã"
+            }
         }
     },
     "options": {
@@ -217,7 +224,76 @@
             "profile_missing": "O modo apenas local ainda não consegue responder a estes termóstatos, porque ainda não se ligaram através do relay: {thermostats}. Deixariam de funcionar. Mantenha local com relay até cada um se ter ligado uma vez. Submeta novamente para continuar mesmo assim."
         }
     },
+    "services": {
+        "set_vacation": {
+            "name": "Definir férias",
+            "description": "Agenda férias para o grupo do termóstato (série WD5). As férias decorrem das 00:00 da data de início até às 00:00 da data de fim; se já tiverem começado, o modo de férias é ativado de imediato.",
+            "fields": {
+                "start_date": {
+                    "name": "Data de início",
+                    "description": "O primeiro dia das férias."
+                },
+                "end_date": {
+                    "name": "Data de fim",
+                    "description": "O dia em que a regulação normal é retomada (às 00:00)."
+                }
+            }
+        },
+        "cancel_vacation": {
+            "name": "Cancelar férias",
+            "description": "Cancela as férias agendadas ou ativas do grupo do termóstato (série WD5). Umas férias ativas voltam ao modo de horário ou manual, consoante o último usado."
+        },
+        "set_schedule": {
+            "name": "Definir horário",
+            "description": "Define os eventos de um ou mais dias da semana no horário semanal. Série WD5: o horário do grupo do termóstato; até 6 eventos por dia, de quarto em quarto de hora, com pelo menos 15 minutos de intervalo; uma hora mais cedo do que a anterior conta como depois da meia-noite (até às 03:00). Série WG4, só através da ligação local: o horário do próprio termóstato; até 6 eventos por dia, de quarto em quarto de hora, por ordem dentro do dia; o termóstato confirma em cerca de minuto e meio.",
+            "fields": {
+                "days": {
+                    "name": "Dias",
+                    "description": "Os dias da semana a alterar."
+                },
+                "events": {
+                    "name": "Eventos",
+                    "description": "Os eventos do dia por ordem, cada um com uma hora (HH:MM) e uma temperatura em °C, dentro dos limites do termóstato."
+                }
+            }
+        },
+        "flash_thermostat": {
+            "name": "Fazer piscar o termóstato",
+            "description": "Faz piscar o termóstato, para o distinguir dos outros (série WD5, através da nuvem).",
+            "fields": {
+                "seconds": {
+                    "name": "Segundos",
+                    "description": "Durante quanto tempo o termóstato pisca."
+                }
+            }
+        },
+        "set_thermostat_mode": {
+            "name": "Definir modo do termóstato",
+            "description": "Define o modo apenas deste termóstato, sem alterar os outros termóstatos do grupo (série WD5, através da nuvem). A próxima alteração do grupo, como uma predefinição, volta a definir este termóstato.",
+            "fields": {
+                "preset": {
+                    "name": "Predefinição",
+                    "description": "O modo a definir."
+                },
+                "temperature": {
+                    "name": "Temperatura",
+                    "description": "A temperatura em °C, mesmo quando o Home Assistant usa °F, para os modos manual e conforto. Deixe vazio para manter a que está guardada no termóstato."
+                }
+            }
+        }
+    },
     "selector": {
+        "weekday": {
+            "options": {
+                "monday": "Segunda-feira",
+                "tuesday": "Terça-feira",
+                "wednesday": "Quarta-feira",
+                "thursday": "Quinta-feira",
+                "friday": "Sexta-feira",
+                "saturday": "Sábado",
+                "sunday": "Domingo"
+            }
+        },
         "app": {
             "options": {
                 "ojmicroline": "OJ Microline (aplicação OWD5)",

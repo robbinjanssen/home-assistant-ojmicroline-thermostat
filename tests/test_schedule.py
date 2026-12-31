@@ -1,10 +1,15 @@
 """Tests for reading and modifying WD5-series weekly schedules."""
 
+import re
 from datetime import time
+from pathlib import Path
 
 import pytest
 
+from custom_components.ojmicroline_thermostat import schedule as schedule_module
 from custom_components.ojmicroline_thermostat.schedule import (
+    SLOT_MAX_TIME,
+    SLOT_MIN_TIME,
     WEEKDAYS,
     ScheduleError,
     schedule_attributes,
@@ -62,3 +67,21 @@ def test_events_too_close_after_midnight() -> None:
 
     with pytest.raises(ScheduleError, match="at least 15 minutes apart"):
         set_days(SCHEDULE, WEEKDAYS, [(at, 20.0) for at in times])
+
+
+def test_card_uses_the_same_time_windows() -> None:
+    """The schedule card only offers times that set_days() accepts."""
+    card = (
+        Path(schedule_module.__file__).parent
+        / "frontend"
+        / "ojmicroline-schedule-card.js"
+    ).read_text(encoding="utf-8")
+
+    for name, seconds in (
+        ("SLOT_EARLIEST", SLOT_MIN_TIME),
+        ("SLOT_LATEST", SLOT_MAX_TIME),
+    ):
+        found = re.search(rf"const {name} = \[([\d, ]+)\];", card)
+        assert found
+        minutes = [int(value) for value in found[1].split(",")]
+        assert minutes == [value // 60 for value in seconds]

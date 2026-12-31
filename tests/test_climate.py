@@ -198,15 +198,17 @@ async def test_removed_thermostat_unavailable(
     assert state.state == "unavailable"
 
 
-async def test_offline_thermostat_unavailable(
-    hass: HomeAssistant, setup_integration: object, mock_config_entry: MockConfigEntry
+async def test_offline_thermostat(
+    hass: HomeAssistant,
+    setup_integration: AiohttpClientMocker,
+    mock_config_entry: MockConfigEntry,
 ) -> None:
-    """Test an offline thermostat only tells that it is offline.
+    """Test a thermostat that the cloud calls offline can still be set.
 
-    What it reported last, such as that it was heating, is not what it does
-    now, and a change would not reach it.
+    A change from the vendor's app was reported to wake such a thermostat
+    (issue #523). What it reported last, such as that it was heating, is not
+    what it does now.
     """
-    assert setup_integration
     coordinator = mock_config_entry.runtime_data
     serial = "42424242"
 
@@ -218,17 +220,30 @@ async def test_offline_thermostat_unavailable(
     )
     await hass.async_block_till_done()
 
-    for entity_id in ("climate.roomname", "binary_sensor.roomname_heating"):
-        state = hass.states.get(entity_id)
-        assert state is not None
-        assert state.state == "unavailable"
+    heating = hass.states.get("binary_sensor.roomname_heating")
+    assert heating is not None
+    assert heating.state == "unavailable"
+    state = hass.states.get("climate.roomname")
+    assert state is not None
+    assert state.state == "heat"
+    assert state.attributes[ATTR_TEMPERATURE] == 26.0
+    assert state.attributes[ATTR_CURRENT_TEMPERATURE] is None
+    assert state.attributes.get("hvac_action") is None
     online = hass.states.get("binary_sensor.roomname_online")
     assert online is not None
     assert online.state == "off"
     # Another thermostat of the account is not touched by that.
     other = hass.states.get("climate.secondroom")
     assert other is not None
-    assert other.state != "unavailable"
+    assert other.attributes["hvac_action"] == "idle"
+
+    await hass.services.async_call(
+        CLIMATE_DOMAIN,
+        SERVICE_SET_TEMPERATURE,
+        {ATTR_ENTITY_ID: "climate.roomname", ATTR_TEMPERATURE: 21.5},
+        blocking=True,
+    )
+    assert len(_update_requests(setup_integration)) == 1
 
 
 @pytest.mark.parametrize(

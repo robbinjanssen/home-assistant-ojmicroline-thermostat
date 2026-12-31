@@ -79,9 +79,11 @@ work on a branch.
   once when the API rejects the session (HTTP 401).
 - **Entities**: `_attr_has_entity_name = True` with a `translation_key`; the
   device is named after the thermostat. While a thermostat is offline its
-  climate entity, sensors and binary sensors are unavailable, except the
-  sensor that tells it is offline: what it reported last is not what it
-  does now. The settings of its group (vacation, schedule) stay available. Keep entity IDs stable for existing
+  sensors and binary sensors are unavailable, except the sensor that tells
+  it is offline: what it reported last is not what it does now. With a local
+  connection its climate entity is unavailable too. In cloud mode that one
+  stays available, without a temperature or action, because a change through
+  the cloud was reported to wake a thermostat it calls offline (#523). The settings of its group (vacation, schedule) stay available. Keep entity IDs stable for existing
   users. Features that only one series supports check the series first (for
   example `is_wd5()`).
 - **Translations**: Home Assistant loads `translations/*.json` for custom

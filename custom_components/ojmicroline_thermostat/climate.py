@@ -262,9 +262,11 @@ class OJMicrolineThermostat(OJMicrolineEntity, ClimateEntity):
         Returns
         -------
             The current temperature in degrees Celsius; None while the
-            thermostat has not measured one yet.
+            thermostat is offline or has not measured one yet.
 
         """
+        if not self.thermostat.online:
+            return None
         measured = current_temperature(self.thermostat)
         return None if measured is None else measured / 100
 
@@ -307,12 +309,15 @@ class OJMicrolineThermostat(OJMicrolineEntity, ClimateEntity):
 
     @property
     def available(self) -> bool:
-        """Return whether the thermostat can be read and set.
+        """Return whether the thermostat can be set.
 
-        A thermostat that is offline does neither: what it reported last is
-        not what it does now, and a change does not reach it.
+        With a local connection a change does not reach a thermostat that is
+        offline. The cloud accepts one for a thermostat that it calls offline,
+        and that was reported to wake the thermostat (issue #523).
         """
-        return super().available and self.thermostat.online
+        return super().available and (
+            self.thermostat.online or self.coordinator.local is None
+        )
 
     @property
     def hvac_action(self) -> HVACAction | None:
@@ -320,15 +325,14 @@ class OJMicrolineThermostat(OJMicrolineEntity, ClimateEntity):
 
         Returns
         -------
-            The HVACAction.
+            The HVACAction; None while the thermostat is offline, because
+            what it reported last is not what it does now.
 
         """
         thermostat = self.thermostat
-        if thermostat.heating:
-            return HVACAction.HEATING
-        if thermostat.online:
-            return HVACAction.IDLE
-        return HVACAction.OFF
+        if not thermostat.online:
+            return None
+        return HVACAction.HEATING if thermostat.heating else HVACAction.IDLE
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Set new preset mode.

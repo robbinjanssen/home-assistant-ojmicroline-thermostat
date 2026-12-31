@@ -133,7 +133,7 @@ def set_days(  # pylint: disable=too-many-locals
             raise ScheduleError(msg)
 
         seconds = event_time.hour * 3600 + event_time.minute * 60
-        if previous is not None and seconds < previous % DAY:
+        if previous is not None and seconds < previous:
             seconds += DAY
         if previous is not None and seconds < previous + MIN_GAP:
             msg = f"{event_time:%H:%M}: events must be at least 15 minutes apart."

@@ -26,6 +26,9 @@ package = false
 # which habluetooth 8 and later no longer have. Home Assistant itself pins
 # habluetooth 7, so the lock file maintenance must not go past it.
 constraint-dependencies = ["habluetooth<8"]
+# Home Assistant 2026.10 pins Pillow 12.3.0, which has known vulnerabilities.
+# Remove this once the test package uses Home Assistant 2026.12 or newer.
+override-dependencies = ["pillow==13.0.0"]
 
 [tool.uv.sources]
 # Develop against the library's main branch, the manifest pins the release.

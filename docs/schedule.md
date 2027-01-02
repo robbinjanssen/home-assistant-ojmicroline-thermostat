@@ -25,11 +25,18 @@ The integration does not show or change it yet.
 
 ## Schedule card
 
-The integration ships a dashboard card that shows the weekly schedule and highlights the event that is active right now.
+The integration ships a dashboard card that shows the weekly schedule as a timeline per day: the warmer an event, the stronger its color. A line marks the current time, and the event that is active right now has an outline. An event lasts until the next one, so a day starts with the last temperature of the day before.
 
 <img src="images/schedule-card.png" alt="The schedule card" width="500">
 
-Tap a day to edit it: change, add or remove events, optionally apply the same events to other days, and save.
+Tap a day to edit it:
+
+- Drag the line at the start of an event to change its time. It moves per quarter of an hour, stops at the events next to it, and only goes where the thermostat allows it.
+- Tap an event to select it, and type its time and temperature or use the buttons.
+- **Add event** splits the selected event in two; **Remove** lets the event before it last longer.
+- Pick the other days that get the same events, and save. Nothing changes on the thermostat before that.
+
+With a keyboard, tab to a line and use the arrow keys (15 minutes), Page Up and Page Down (an hour) or Delete.
 
 <img src="images/schedule-card-edit.png" alt="Editing a day in the schedule card" width="500">
 

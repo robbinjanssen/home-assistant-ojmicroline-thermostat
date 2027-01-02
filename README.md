@@ -58,9 +58,11 @@ password of that app. Not sure which app or settings to pick? See
 [Apps and login settings][docs-apps].
 
 Each thermostat becomes a device with a climate entity and sensors for its
-temperatures, mode and state. While a thermostat is offline, its climate entity
-and sensors are unavailable; only the "Online" sensor keeps telling that it is
-disconnected.
+temperatures, mode and state. While a thermostat is offline, its sensors are
+unavailable; only the "Online" sensor keeps telling that it is disconnected. Its
+climate entity can still be set through the cloud. With a [local
+connection][docs-local] it is unavailable too, because a change would not reach
+the thermostat.
 
 WD5 and WG4-series thermostats receive changes made on the thermostat or in the
 app within seconds, through the same notification service the apps use; the

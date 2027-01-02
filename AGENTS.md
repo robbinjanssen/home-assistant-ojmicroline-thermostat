@@ -99,6 +99,10 @@ work on a branch.
   Do not add a config entry update listener next to these; Home Assistant
   2026.12 rejects that combination.
 - **Diagnostics**: redact credentials and API keys.
+- **Schedule card**: the timeline only lets an event go where `set_days()`
+  accepts it, so the card repeats the time windows of `schedule.py`; a test
+  compares the two. While editing, update the editor in place
+  (`_updateEditor()`): rendering it again ends a drag and loses the focus.
 - **Local connection (WG4, WD5)**: with the `connection_mode` option on
   `relay` or `local`, the coordinator starts a `LocalGateway` in
   `_async_setup` and swaps its API for the library's `WG4LocalAPI` or
